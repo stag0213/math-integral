@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>区分求積法 体験アプリ | 数学Ⅲ</title>
+<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #2c3e50;
+  }
+  .container {
+    max-width: 1300px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  header {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: #fff;
+    padding: 24px 32px;
+    text-align: center;
+  }
+  header h1 {
+    font-size: 28px;
+    margin-bottom: 6px;
+    text-shadow: 1px 2px 4px rgba(0,0,0,0.2);
+  }
+  header p { font-size: 14px; opacity: 0.95; }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 0;
+  }
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  .canvas-area {
+    padding: 24px;
+    background: #f8f9fc;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    display: block;
+  }
+  .info-panel {
+    margin-top: 16px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .info-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    text-align: center;
+  }
+  .info-card {
+    padding: 10px;
+    background: linear-gradient(135deg, #f6f8fb, #eef2f8);
+    border-radius: 8px;
+    border-left: 4px solid #4facfe;
+  }
+  .info-card .label { font-size: 11px; color: #7a869a; margin-bottom: 4px; }
+  .info-card .value { font-size: 18px; font-weight: bold; color: #2c3e50; font-family: 'Courier New', monospace; }
+  .info-card.exact { border-left-color: #38d39f; }
+  .info-card.error { border-left-color: #ff7e7e; }
+
+  .controls {
+    padding: 24px;
+    background: #fff;
+    border-left: 1px solid #ecedef;
+  }
+  .control-group { margin-bottom: 22px; }
+  .control-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4a5568;
+    margin-bottom: 8px;
+  }
+  select, input[type="number"], input[type="text"] {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+    transition: all 0.2s;
+  }
+  select:focus, input:focus {
+    outline: none;
+    border-color: #4facfe;
+    box-shadow: 0 0 0 3px rgba(79,172,254,0.1);
+  }
+  .range-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  input[type="range"] {
+    width: 100%;
+    margin-top: 6px;
+    accent-color: #4facfe;
+  }
+  .n-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    font-size: 13px;
+    color: #4a5568;
+  }
+  .n-value {
+    font-weight: bold;
+    color: #4facfe;
+    font-size: 16px;
+    font-family: 'Courier New', monospace;
+  }
+  .radio-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .radio-group label {
+    flex: 1;
+    min-width: 70px;
+    margin: 0;
+    padding: 8px;
+    text-align: center;
+    background: #f1f3f5;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+    border: 2px solid transparent;
+  }
+  .radio-group input[type="radio"] { display: none; }
+  .radio-group input[type="radio"]:checked + span {
+    color: #4facfe;
+    font-weight: bold;
+  }
+  .radio-group label:has(input:checked) {
+    background: #e6f4ff;
+    border-color: #4facfe;
+  }
+  button.primary {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 4px;
+  }
+  button.primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(79,172,254,0.4);
+  }
+  button.primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .formula-area {
+    padding: 24px 32px;
+    background: linear-gradient(135deg, #fafbfc, #f0f4f8);
+    border-top: 1px solid #ecedef;
+  }
+  .formula-area h3 {
+    color: #2c3e50;
+    margin-bottom: 12px;
+    font-size: 16px;
+    border-left: 4px solid #4facfe;
+    padding-left: 10px;
+  }
+  .formula-box {
+    background: #fff;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    font-size: 16px;
+    overflow-x: auto;
+  }
+  .formula-box .desc {
+    color: #5a6478;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .lesson {
+    background: #fffbe6;
+    border-left: 4px solid #faad14;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #5a4a1a;
+    line-height: 1.7;
+  }
+  .lesson strong { color: #d48806; }
+
+  footer {
+    padding: 16px;
+    text-align: center;
+    background: #2c3e50;
+    color: #b0bdc9;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>📐 区分求積法 体験アプリ</h1>
+    <p>分割数 n を増やすほど、長方形の和が定積分の真値に近づくことを体感しよう</p>
+  </header>
+
+  <div class="main">
+    <div class="canvas-area">
+      <canvas id="cv" width="800" height="500"></canvas>
+      <div class="info-panel">
+        <div class="info-row">
+          <div class="info-card">
+            <div class="label">リーマン和 S<sub>n</sub></div>
+            <div class="value" id="riemannVal">-</div>
+          </div>
+          <div class="info-card exact">
+            <div class="label">真値(定積分)</div>
+            <div class="value" id="exactVal">-</div>
+          </div>
+          <div class="info-card error">
+            <div class="label">誤差 |S<sub>n</sub> - I|</div>
+            <div class="value" id="errorVal">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <label>① 関数 f(x) を選ぶ</label>
+        <select id="funcSelect">
+          <option value="x2">f(x) = x²</option>
+          <option value="x3">f(x) = x³</option>
+          <option value="sqrt">f(x) = √x</option>
+          <option value="sin">f(x) = sin x</option>
+          <option value="cos">f(x) = cos x</option>
+          <option value="exp">f(x) = eˣ</option>
+          <option value="log">f(x) = log x</option>
+          <option value="recip">f(x) = 1/x</option>
+          <option value="circle">f(x) = √(1-x²)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>② 積分区間 [a, b]</label>
+        <div class="range-row">
+          <input type="number" id="aVal" value="0" step="0.1">
+          <input type="number" id="bVal" value="1" step="0.1">
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>③ 分割数 n</label>
+        <input type="range" id="nSlider" min="1" max="200" value="10">
+        <div class="n-display">
+          <span>1</span>
+          <span class="n-value" id="nDisplay">10</span>
+          <span>200</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>④ 代表点の取り方</label>
+        <div class="radio-group">
+          <label><input type="radio" name="method" value="left"><span>左端</span></label>
+          <label><input type="radio" name="method" value="right" checked><span>右端</span></label>
+          <label><input type="radio" name="method" value="mid"><span>中点</span></label>
+          <label><input type="radio" name="method" value="trap"><span>台形</span></label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <button class="primary" id="animBtn">🎬 自動で n を増やす</button>
+      </div>
+      <div class="control-group">
+        <button class="primary" id="resetBtn" style="background: linear-gradient(135deg, #a0aec0, #718096);">🔄 リセット</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="formula-area">
+    <h3>💡 区分求積法の原理</h3>
+    <div class="formula-box">
+      <div class="desc">区間 [a, b] を n 等分し、各小区間の幅を Δx = (b−a)/n とすると:</div>
+
+      $$\int_a^b f(x)\,dx = \lim_{n\to\infty} \sum_{k=1}^{n} f(x_k)\,\Delta x$$
+    </div>
+    <div class="formula-box">
+      <div class="desc">特に [0, 1] 区間で右端を取る場合の有名公式:</div>
+
+      $$\int_0^1 f(x)\,dx = \lim_{n\to\infty} \frac{1}{n}\sum_{k=1}^{n} f\!\left(\frac{k}{n}\right)$$
+    </div>
+    <div class="lesson">
+      <strong>📌 ポイント:</strong> 長方形の和(リーマン和)で関数の下の面積を近似します。<br>
+      <strong>n を大きく</strong>するほど分割が細かくなり、誤差が 0 に近づきます。これが「<strong>区分求積</strong>」の本質。<br>
+      <strong>左端・右端</strong>は単調関数で過小・過大評価、<strong>中点・台形</strong>は精度が高いことを比較してみましょう。
+    </div>
+  </div>
+
+  <footer>数学Ⅲ 積分法 — リーマン和の可視化学習ツール</footer>
+</div>
+
+<script>
+// ===== 関数定義 =====
+const FUNCS = {
+  x2:    { f: x => x*x,             F: x => x**3/3,                  tex: 'x^2',          defA: 0, defB: 1 },
+  x3:    { f: x => x*x*x,           F: x => x**4/4,                  tex: 'x^3',          defA: 0, defB: 1 },
+  sqrt:  { f: x => Math.sqrt(x),    F: x => (2/3)*Math.pow(x,1.5),   tex: '\\sqrt{x}',     defA: 0, defB: 1 },
+  sin:   { f: x => Math.sin(x),     F: x => -Math.cos(x),            tex: '\\sin x',       defA: 0, defB: Math.PI },
+  cos:   { f: x => Math.cos(x),     F: x => Math.sin(x),             tex: '\\cos x',       defA: 0, defB: Math.PI/2 },
+  exp:   { f: x => Math.exp(x),     F: x => Math.exp(x),             tex: 'e^x',          defA: 0, defB: 1 },
+  log:   { f: x => Math.log(x),     F: x => x*Math.log(x) - x,       tex: '\\log x',       defA: 1, defB: Math.E },
+  recip: { f: x => 1/x,             F: x => Math.log(x),             tex: '1/x',          defA: 1, defB: 2 },
+  circle:{ f: x => Math.sqrt(Math.max(0,1-x*x)), F: x => 0.5*(x*Math.sqrt(Math.max(0,1-x*x)) + Math.asin(Math.max(-1,Math.min(1,x)))), tex: '\\sqrt{1-x^2}', defA: 0, defB: 1 },
+};
+
+// ===== DOM =====
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const funcSel = document.getElementById('funcSelect');
+const aIn = document.getElementById('aVal');
+const bIn = document.getElementById('bVal');
+const nSlider = document.getElementById('nSlider');
+const nDisp = document.getElementById('nDisplay');
+const animBtn = document.getElementById('animBtn');
+const resetBtn = document.getElementById('resetBtn');
+const riemannEl = document.getElementById('riemannVal');
+const exactEl = document.getElementById('exactVal');
+const errorEl = document.getElementById('errorVal');
+
+// ===== 描画 =====
+function draw() {
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+
+  const key = funcSel.value;
+  const fn = FUNCS[key];
+  const a = parseFloat(aIn.value);
+  const b = parseFloat(bIn.value);
+  const n = parseInt(nSlider.value);
+  const method = document.querySelector('input[name="method"]:checked').value;
+
+  if (isNaN(a) || isNaN(b) || a >= b) {
+    ctx.fillStyle = '#e74c3c';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('a < b となるように区間を設定してください', 40, 60);
+    return;
+  }
+
+  // y 範囲を関数値からサンプリングして決定
+  const samples = 200;
+  let yMin = Infinity, yMax = -Infinity;
+  for (let i = 0; i <= samples; i++) {
+    const x = a + (b-a)*i/samples;
+    let y;
+    try { y = fn.f(x); } catch(e) { y = 0; }
+    if (isFinite(y)) {
+      if (y < yMin) yMin = y;
+      if (y > yMax) yMax = y;
+    }
+  }
+  if (yMin > 0) yMin = 0;
+  if (yMax < 0) yMax = 0;
+  const pad = (yMax - yMin) * 0.15 || 0.5;
+  yMin -= pad; yMax += pad;
+
+  // 余白
+  const ML = 60, MR = 30, MT = 30, MB = 50;
+  const PW = W - ML - MR;
+  const PH = H - MT - MB;
+
+  const xToPx = x => ML + (x - a) / (b - a) * PW;
+  const yToPx = y => MT + (yMax - y) / (yMax - yMin) * PH;
+
+  // 背景グリッド
+  ctx.strokeStyle = '#eef2f7';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    const px = ML + PW*i/10;
+    ctx.beginPath(); ctx.moveTo(px, MT); ctx.lineTo(px, MT+PH); ctx.stroke();
+    const py = MT + PH*i/10;
+    ctx.beginPath(); ctx.moveTo(ML, py); ctx.lineTo(ML+PW, py); ctx.stroke();
+  }
+
+  // 軸
+  ctx.strokeStyle = '#2c3e50';
+  ctx.lineWidth = 1.5;
+  const y0px = yToPx(0);
+  ctx.beginPath(); ctx.moveTo(ML, y0px); ctx.lineTo(ML+PW, y0px); ctx.stroke(); // x軸
+  ctx.beginPath(); ctx.moveTo(ML, MT); ctx.lineTo(ML, MT+PH); ctx.stroke();      // y軸
+
+  // 軸ラベル
+  ctx.fillStyle = '#5a6478';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 5; i++) {
+    const xv = a + (b-a)*i/5;
+    ctx.fillText(xv.toFixed(2), xToPx(xv), MT+PH+15);
+  }
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const yv = yMin + (yMax-yMin)*i/4;
+    ctx.fillText(yv.toFixed(2), ML-6, yToPx(yv)+4);
+  }
+
+  // ===== 長方形(リーマン和) =====
+  const dx = (b - a) / n;
+  let S = 0;
+  for (let k = 0; k < n; k++) {
+    const xL = a + k*dx;
+    const xR = xL + dx;
+    let xs, h;
+    if (method === 'left')      { xs = xL; h = fn.f(xs); }
+    else if (method === 'right'){ xs = xR; h = fn.f(xs); }
+    else if (method === 'mid')  { xs = (xL+xR)/2; h = fn.f(xs); }
+    else /* trap */             { h = (fn.f(xL) + fn.f(xR)) / 2; }
+
+    if (!isFinite(h)) continue;
+    S += h * dx;
+
+    const px = xToPx(xL);
+    const pw = xToPx(xR) - px;
+    const py = yToPx(Math.max(h, 0));
+    const ph = Math.abs(yToPx(0) - yToPx(h));
+
+    // 色: 正なら青、負なら赤
+    if (method === 'trap') {
+      // 台形描画
+      ctx.fillStyle = 'rgba(79,172,254,0.35)';
+      ctx.strokeStyle = '#4facfe';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(xToPx(xL), yToPx(0));
+      ctx.lineTo(xToPx(xL), yToPx(fn.f(xL)));
+      ctx.lineTo(xToPx(xR), yToPx(fn.f(xR)));
+      ctx.lineTo(xToPx(xR), yToPx(0));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = h >= 0 ? 'rgba(79,172,254,0.4)' : 'rgba(255,99,99,0.4)';
+      ctx.strokeStyle = h >= 0 ? '#4facfe' : '#ff6363';
+      ctx.lineWidth = 1;
+      ctx.fillRect(px, py, pw, ph);
+      ctx.strokeRect(px, py, pw, ph);
+
+      // 代表点
+      if (n <= 50) {
+        ctx.fillStyle = '#e74c3c';
+        ctx.beginPath();
+        ctx.arc(xToPx(xs), yToPx(h), 2.5, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // ===== 関数曲線 =====
+  ctx.strokeStyle = '#2c3e50';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  let first = true;
+  for (let i = 0; i <= samples*2; i++) {
+    const x = a + (b-a)*i/(samples*2);
+    let y;
+    try { y = fn.f(x); } catch(e) { continue; }
+    if (!isFinite(y)) { first = true; continue; }
+    const px = xToPx(x), py = yToPx(y);
+    if (first) { ctx.moveTo(px, py); first = false; }
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // タイトル
+  ctx.fillStyle = '#2c3e50';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`f(x) = ${getReadableFunc(key)},  区間 [${a}, ${b.toFixed(4).replace(/\.?0+$/, '')}],  n = ${n}`, ML, 20);
+
+  // ===== 数値計算 =====
+  let exact;
+  try { exact = fn.F(b) - fn.F(a); } catch(e) { exact = NaN; }
+
+  riemannEl.textContent = S.toFixed(6);
+  exactEl.textContent = isFinite(exact) ? exact.toFixed(6) : '—';
+  errorEl.textContent = isFinite(exact) ? Math.abs(S - exact).toFixed(6) : '—';
+}
+
+function getReadableFunc(key) {
+  const map = {
+    x2: 'x²', x3: 'x³', sqrt: '√x', sin: 'sin x', cos: 'cos x',
+    exp: 'eˣ', log: 'log x', recip: '1/x', circle: '√(1-x²)'
+  };
+  return map[key] || key;
+}
+
+// ===== イベント =====
+function updateNDisp() { nDisp.textContent = nSlider.value; }
+
+funcSel.addEventListener('change', () => {
+  const key = funcSel.value;
+  aIn.value = FUNCS[key].defA;
+  bIn.value = FUNCS[key].defB.toFixed(4).replace(/\.?0+$/, '');
+  draw();
+});
+
+[aIn, bIn].forEach(el => el.addEventListener('input', draw));
+nSlider.addEventListener('input', () => { updateNDisp(); draw(); });
+document.querySelectorAll('input[name="method"]').forEach(el => {
+  el.addEventListener('change', draw);
+});
+
+// アニメーション
+let animTimer = null;
+animBtn.addEventListener('click', () => {
+  if (animTimer) {
+    clearInterval(animTimer);
+    animTimer = null;
+    animBtn.textContent = '🎬 自動で n を増やす';
+    return;
+  }
+  animBtn.textContent = '⏸ 停止';
+  let n = 1;
+  nSlider.value = n;
+  updateNDisp();
+  draw();
+  animTimer = setInterval(() => {
+    n = n < 10 ? n + 1 : n < 50 ? n + 2 : n < 100 ? n + 5 : n + 10;
+    if (n > 200) {
+      clearInterval(animTimer);
+      animTimer = null;
+      animBtn.textContent = '🎬 自動で n を増やす';
+      return;
+    }
+    nSlider.value = n;
+    updateNDisp();
+    draw();
+  }, 200);
+});
+
+resetBtn.addEventListener('click', () => {
+  if (animTimer) { clearInterval(animTimer); animTimer = null; animBtn.textContent = '🎬 自動で n を増やす'; }
+  funcSel.value = 'x2';
+  aIn.value = 0;
+  bIn.value = 1;
+  nSlider.value = 10;
+  document.querySelector('input[name="method"][value="right"]').checked = true;
+  updateNDisp();
+  draw();
+});
+
+// 初期描画
+updateNDisp();
+draw();
+</script>
+</body>
+</html>
